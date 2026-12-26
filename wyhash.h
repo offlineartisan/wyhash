@@ -176,6 +176,9 @@ static inline uint64_t wy2u0k(uint64_t r, uint64_t k){ _wymum(&r,&k); return k; 
 
 // modified from https://github.com/going-digital/Prime64 
 static	inline	unsigned long long	mul_mod(unsigned long long a, unsigned long long b, unsigned long long m) {
+#if defined(__SIZEOF_INT128__)
+    return (unsigned long long)(((__uint128_t)a * b) % m);
+#else
     unsigned long long r=0;
     while (b) {
         if (b & 1) {
@@ -191,6 +194,7 @@ static	inline	unsigned long long	mul_mod(unsigned long long a, unsigned long lon
         }
     }
     return r;
+#endif
 }
 static inline unsigned long long pow_mod(unsigned long long a, unsigned long long b, unsigned long long m) {
     unsigned long long r=1;
@@ -203,11 +207,16 @@ static inline unsigned long long pow_mod(unsigned long long a, unsigned long lon
 }
 unsigned sprp(unsigned long long n, unsigned long long a) {
     unsigned long long d=n-1;
+#if defined(__GNUC__) || defined(__INTEL_COMPILER) || defined(__clang__)
+    unsigned char s = d ? (unsigned char)__builtin_ctzll(d) : 0;
+    d >>= s;
+#else
     unsigned char s=0;
     while (!(d & 0xff)) { d>>=8; s+=8; }
     if (!(d & 0xf)) { d>>=4; s+=4; }
     if (!(d & 0x3)) { d>>=2; s+=2; }
     if (!(d & 0x1)) { d>>=1; s+=1; }
+#endif
     unsigned long long b=pow_mod(a,d,n);
     if ((b==1) || (b==(n-1))) return 1;
     unsigned char r;
